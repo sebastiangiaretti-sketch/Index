@@ -2,7 +2,7 @@
 import sys, argparse, time
 from lib import *
 import shots
-ap = argparse.ArgumentParser(); ap.add_argument('--shots', default=''); ap.add_argument('--stills', default=''); ap.add_argument('--out', default='/tmp/out'); ap.add_argument('--save'); ap.add_argument('--res', type=int, default=960); ap.add_argument('--frames', action='store_true')
+ap = argparse.ArgumentParser(); ap.add_argument('--shots', default=''); ap.add_argument('--stills', default=''); ap.add_argument('--out', default='/tmp/out'); ap.add_argument('--save'); ap.add_argument('--res', type=int, default=960); ap.add_argument('--frames', action='store_true'); ap.add_argument('--step', type=int, default=1)
 a = ap.parse_args(); bpy.ops.wm.read_factory_settings(use_empty=True); ns = [int(x) for x in a.shots.split(',')] if a.shots else list(range(1, 28)); t = time.time()
 for n in ns: getattr(shots, f't{n:02d}')(Shot(n))
 finish(ns); print('armado', ns, round(time.time()-t, 1), 's'); sc = bpy.context.scene; r = sc.render
@@ -14,6 +14,6 @@ for n in ns:
     if a.stills:
         for q in map(float, a.stills.split(',')): shoot(min(F0[n]-1, F0[n-1] + round(q*(F0[n]-F0[n-1]))), f'{a.out}/t{n:02d}_{int(q*100):03d}.png')
     if a.frames:
-        for f in range(F0[n-1], F0[n]):
+        for f in range(F0[n-1] + -(F0[n-1]-1) % a.step, F0[n], a.step):
             if not os.path.exists(f'{a.out}/f{f:04d}.png'): shoot(f, f'{a.out}/f{f:04d}.png')
 print('total', round(time.time()-t, 1))
