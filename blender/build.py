@@ -10,7 +10,7 @@ for scr in bpy.data.screens:                 # al abrir: vista de cámara, grise
     for ar in scr.areas:
         for sp in ar.spaces:
             if sp.type == 'VIEW_3D':
-                sp.region_3d.view_perspective = 'CAMERA'; sp.shading.type = 'SOLID'; sp.shading.color_type = 'OBJECT'; sp.shading.show_cavity = True; sp.shading.background_type = 'WORLD'; sp.overlay.show_overlays = False; sp.clip_end = 9000
+                sp.region_3d.view_perspective = 'CAMERA'; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; sp.shading.show_cavity = True; sp.shading.background_type = 'WORLD'; sp.overlay.show_overlays = False; sp.clip_end = 9000
 if a.save: bpy.context.preferences.filepaths.save_version = 0; sc.frame_set(1); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save), compress=True)
 os.makedirs(a.out, exist_ok=True); r.resolution_x, r.resolution_y = a.res, a.res*9//16
 def shoot(f, path):

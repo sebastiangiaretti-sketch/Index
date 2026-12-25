@@ -34,7 +34,9 @@ def car(kind='sedan', hollow=False):
         a = np.linspace(0, 2*math.pi, 25); c = A(-.42, yb-.50, .86); Q = rx(.5); m.tube([c + Q @ A(.18*math.cos(t), 0, .18*math.sin(t)) for t in a], .016, 8, False); m.box(c, (.34,.02,.04), Q); m.box(c, (.1,.04,.1), Q); m.tube([c, c+Q@A(0,.2,0)], .025)
     # techo y pilares
     f0, r0 = y1-hood-.08, y0+tr+.1; rf, rr = f0-(.72 if kind != 'van' else .5), r0+(.55 if kind == 'sedan' else .22); tw, bw = w*.72, w*.93
+    c0 = len(m.f)
     if not hollow: m.loft([A((-bw/2+.05,r0+.05,b-.03),(bw/2-.05,r0+.05,b-.03),(bw/2-.05,f0-.05,b-.03),(-bw/2+.05,f0-.05,b-.03)), A((-tw/2+.04,rr+.03,h-.05),(tw/2-.04,rr+.03,h-.05),(tw/2-.04,rf-.03,h-.05),(-tw/2+.04,rf-.03,h-.05))])
+    if not hollow: m.cut.append((c0, len(m.f)))
     q = lambda k: A((-tw/2*k,rr,0),(tw/2*k,rr,0),(tw/2*k,rf,0),(-tw/2*k,rf,0))
     m.loft([q(1)+A(0,0,h-.07), q(1.01)+A(0,0,h-.04), q(.9)+A(0,0,h)])
     for s in (-1, 1):
@@ -47,6 +49,9 @@ def car(kind='sedan', hollow=False):
 @shared
 def bus():
     m = M(); L, w = 11.5, 2.5; m.loft([rsec(w*k, y, a, c, .18) for y, a, c, k in ((-L/2,.45,2.95,.94),(-L/2+.15,.35,3.1,1),(L/2-.25,.35,3.1,1),(L/2,.5,2.9,.92))])
+    c0 = len(m.f)
+    for s in (-1, 1): m.box((s*(w/2-.02), -.1, 1.8), (.07, 10.7, 1.3))
+    m.box((0, L/2-.02, 1.9), (2.2, .12, 1.5)); m.cut.append((c0, len(m.f)))
     for s in (-1, 1):
         for i in range(8): m.box((s*w/2, -4.9+i*1.3, 1.3), (.07,.10,2.0)); 
         for z in (1.12, 2.5): m.box((s*w/2, -.1, z), (.09, 10.8, .13))
@@ -79,7 +84,7 @@ def tree(i, h=11.):
         r = np.random.default_rng(i); m = M(); top = A(r.normal(0,.3), r.normal(0,.3), h*.42); m.tube([(0,0,-.3), (.05,0,h*.2), top], [.28,.2,.16], 8); P = []
         for q in range(11):
             a = r.uniform(0, 6.28); c = top + A(math.cos(a)*r.uniform(.6,2.6), math.sin(a)*r.uniform(.6,2.6), r.uniform(.4, h*.46)); m.tube([top, lerp(top, c, .6)+A(0,0,.3), c], [.10,.06,.03], 5); P.append(ell('x', c, A(*r.uniform(1.1, 1.9, 3))*A(1.15,1.15,.85)))
-        v, f, _, _ = organic(P, .24, .7, .2, 1.05, .95); m.add(v, f); _lib[k] = m.mesh(f'arbol{i}', False)
+        v, f, _, _ = organic(P, .24, .7, .2, 1.05, .95); c0 = len(m.f); m.add(v, f); m.cut.append((c0, len(m.f))); _lib[k] = m.mesh(f'arbol{i}', False)
     return _lib[k]
 @shared
 def lamp():

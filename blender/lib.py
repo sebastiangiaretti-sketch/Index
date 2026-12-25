@@ -11,7 +11,37 @@ F0 = [round(c * FPS) + 1 for c in CUTS]          # primer cuadro de cada toma
 assert F0[-1] == 1081 and len(CUTS) == 28
 CACHE = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'ola_cache'); os.makedirs(CACHE, exist_ok=True)
 A = lambda *v: np.array(v, float)
-GROUND, BUILD, FAR, SKIN, WATER, MARK, CARC = .56, .70, .80, .86, (.25, .60, .42), .92, .76   # agua de relave: verde jade
+GROUND, BUILD, FAR, SKIN, WATER, MARK, CARC = .56, .70, .80, .86, (.17, .43, .30), .92, .76   # agua de relave: verde jade
+
+# ---------- colores (planos, sin texturas) ----------
+PINK = (.42, .24, .16); BLACK = (.015, .015, .018); GLASS = (.03, .05, .07)
+COL = dict(cerros=(.20, .115, .07), quebrada=(.20, .115, .07), ladera=(.22, .14, .08), muro=(.27, .20, .13), trozo=(.25, .18, .115), grietas=(.25, .18, .12), roca=(.17, .11, .075), piedra=(.19, .13, .09), piedrita=(.19, .13, .09), terron=(.18, .12, .08),
+    coiron=(.42, .30, .07), andes=(.21, .19, .21), cerro=(.15, .16, .11), calzada=(.085, .087, .093), calles=(.085, .087, .093), ciclovia=(.10, .06, .055), paseo=(.33, .31, .29), veredas=(.32, .30, .28), suelo=(.15, .15, .13), riberas=(.13, .16, .08), cauce=(.30, .28, .25), marcas=(.55, .55, .52),
+    platano=[(.13, .09, .055), (.24, .15, .035)], arbol=[(.13, .09, .055), (.09, .15, .04)], farol=(.10, .10, .11), barandas=(.36, .39, .42), puente=(.33, .31, .28), COSTANERA=(.15, .25, .34), TITANIUM=(.10, .22, .30), mall=(.42, .37, .31), escalinata=(.34, .32, .29), balcon=(.38, .35, .31),
+    micro=[(.42, .02, .02), GLASS], auto_heroe=(.30, .32, .35), bici=(.02, .16, .20), tronco=(.16, .09, .045), rama=(.14, .085, .045), log=(.16, .09, .045), conejo=(.24, .17, .11), ave=(.03, .03, .035), baston=(.13, .06, .025), bolso=(.42, .34, .22), correa=(.25, .02, .02))
+CARS = [(.42, .42, .42), (.32, .02, .02), (.03, .08, .25), (.05, .05, .055), (.24, .25, .27), (.40, .28, .04)]; TOWERS = [(.36, .32, .26), (.14, .22, .29), (.40, .38, .35), (.30, .20, .14), (.24, .26, .28)]
+CLOTH = [((.05, .16, .30), (.04, .05, .09)), ((.32, .05, .04), (.05, .05, .06)), ((.40, .30, .06), (.10, .13, .22)), ((.10, .20, .10), (.16, .12, .08)), ((.38, .36, .34), (.05, .06, .10)), ((.24, .08, .22), (.05, .05, .06))]
+HAIRS = [(.05, .025, .012), (.02, .014, .010), (.12, .06, .02)]
+_mat, _cnt = {}, {}
+def mat(c):
+    c = tuple(round(float(x), 3) for x in c)
+    if c not in _mat: m = _mat[c] = bpy.data.materials.new('color'); m.diffuse_color = (*c, 1); m.roughness = .8
+    return _mat[c]
+def paint(o, name, g):
+    """color por objeto (las mallas se comparten entre copias)"""
+    if o.type != 'MESH': return
+    k = name.split('.')[0]; n = _cnt[k] = _cnt.get(k, -1) + 1
+    if isinstance(g, tuple): cs = [g]
+    elif isinstance(g, list): cs = g
+    elif k == 'auto': cs = [CARS[n % 6], GLASS]
+    elif k == 'auto_heroe': cs = [COL[k], GLASS]
+    elif k in ('sedan', 'suv', 'hatch', 'van'): cs = [CARS[n % 6], GLASS]
+    elif k == 'edificio' or k.startswith('oval'): cs = [TOWERS[(n*3 + n//5) % 5]] if k == 'edificio' else [(.10, .16, .20)]
+    else: cs = COL.get(k, COL.get(k.split('_')[0], (g, g, g))); cs = cs if isinstance(cs, list) else [cs]
+    if k == 'platano': cs = [cs[0], [(.24, .15, .035), (.16, .15, .04), (.27, .12, .03)][n % 3]]
+    me = o.data
+    while len(me.materials) < max(len(cs), 1): me.materials.append(None)
+    for i, c in enumerate(cs[:len(o.material_slots)]): o.material_slots[i].link = 'OBJECT'; o.material_slots[i].material = mat(c)
 
 # ---------- mates ----------
 def rx(a): c, s = math.cos(a), math.sin(a); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
@@ -54,7 +84,7 @@ def fbm(p, oct=4, seed=0):
 
 # ---------- mallas ----------
 class M:
-    def __init__(s): s.v = []; s.f = []; s.n = 0
+    def __init__(s): s.v = []; s.f = []; s.n = 0; s.cut = []
     def add(s, v, f):
         v = np.asarray(v, float).reshape(-1, 3); s.v.append(v); s.f += [tuple(int(i) + s.n for i in q) for q in f]; s.n += len(v); return s
     def box(s, c, d, R=None, taper=(1, 1)):
@@ -84,6 +114,10 @@ class M:
         lens = np.array([len(f) for f in s.f]); me.loops.add(int(lens.sum())); me.polygons.add(len(s.f))
         me.loops.foreach_set('vertex_index', np.concatenate([np.array(f) for f in s.f]) if len(set(lens)) > 1 else np.array(s.f).ravel())
         me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(lens)[:-1]])); me.update(calc_edges=True)
+        if s.cut:           # partes con segundo color: (desde, hasta)
+            mi = np.zeros(len(s.f), np.int32)
+            for a, b in s.cut: mi[a:b] = 1
+            me.materials.append(None); me.materials.append(None); me.polygons.foreach_set('material_index', mi)
         me.polygons.foreach_set('use_smooth', np.full(len(s.f), smooth)); me.validate(); return me
 
 class Stage:
@@ -98,7 +132,7 @@ def put(me, name=None, g=BUILD, loc=(0, 0, 0), rot=(0, 0, 0), sc=1, parent=None)
     o = bpy.data.objects.new(name or getattr(me, 'name', 'vacio'), me); col(Stage.cur).objects.link(o)
     o.location = loc; o.rotation_euler = rot; o.scale = (sc,)*3 if np.isscalar(sc) else sc; o.color = (*g, 1) if isinstance(g, tuple) else (g, g, g, 1)
     if parent: o.parent = parent
-    return o
+    paint(o, name or '', g); return o
 
 def channels(idb, idtype, frames, tracks):
     """curvas de animación en bloque: {(ruta, índice): valores}"""
@@ -162,13 +196,18 @@ def blob(name, parts, vox, k=.05, rough=0, rfreq=1, smooth=True):
 
 class Rig:
     """huesos sueltos con reposo sin giro: pose = (posición, rotación) en mundo"""
-    def __init__(s, name, rest, layers, g=SKIN):
+    def __init__(s, name, rest, layers, g=SKIN, dye=None):
         s.rest = rest; s.name = name; ar = bpy.data.armatures.new(name); s.o = put(ar, name + '_rig')
         bpy.context.view_layer.objects.active = s.o; bpy.ops.object.mode_set(mode='EDIT')
         for b, p in rest.items(): e = ar.edit_bones.new(b); e.head = p; e.tail = A(*p) + A(0, .06, 0)
         bpy.ops.object.mode_set(mode='OBJECT'); ar.display_type = 'WIRE'; s.o.hide_viewport = False; s.meshes = []
         for i, (parts, vox, k, soft, dg) in enumerate(layers):
             v, f, names, W = organic(parts, vox, k, soft); o = put(M().add(v, f).mesh(f'{name}_{i}', True), f'{name}_{i}', g + dg); s.meshes.append(o)
+            if dye:                     # dye[i]: color, o (colores, función hueso/altura -> índice por vértice)
+                q = dye[i]; cs, fn = q if callable(q[1]) else ([q], None)
+                while len(o.data.materials) < len(cs): o.data.materials.append(None)
+                for k, c in enumerate(cs): o.material_slots[k].link = 'OBJECT'; o.material_slots[k].material = mat(c)
+                if fn: vi = fn(np.array(names)[W.argmax(1)], v); o.data.polygons.foreach_set('material_index', np.median(vi[f], 1).astype(np.int32))
             for j, b in enumerate(names):
                 vg = o.vertex_groups.new(name=b)
                 for q in np.nonzero(W[:, j])[0].tolist(): vg.add([q], float(W[q, j]), 'REPLACE')
@@ -191,7 +230,7 @@ for s_, x_ in (('L', -1), ('R', 1)):
     HR.update({'th'+s_: (x_*.092,0,.90), 'sh'+s_: (x_*.105,.008,.49), 'ft'+s_: (x_*.115,-.005,.085),
                'ua'+s_: (x_*.172,0,1.385), 'fa'+s_: (x_*(.172+.6*.27),0,1.385-.8*.27), 'ha'+s_: (x_*(.172+.6*.51),0,1.385-.8*.51)})
 L_TH = np.linalg.norm(A(*HR['thR'])-A(*HR['shR'])); L_SH = np.linalg.norm(A(*HR['shR'])-A(*HR['ftR'])); L_UA, L_FA = .27, .24
-def person(name, h=1.70, sex='f', hair='long', top='shirt', bottom='pants', fat=1., hero=False, extra=(), g=SKIN):
+def person(name, h=1.70, sex='f', hair='long', top='shirt', bottom='pants', fat=1., hero=False, extra=(), g=SKIN, cloth=None):
     j = {k: A(*v) for k, v in HR.items()}; w = .95 if sex == 'f' else 1.06; f = fat; B = []; add = B.append
     hipw = 1.08 if sex == 'f' else .98; puff = {'shirt': .004, 'jacket': .018, 'vest': .014, 'bare': 0}[top]
     add(ell('pelvis', (0,-.005,.945), (.158*hipw*f,.108*f,.115))); add(ell('spine', (0,.004,1.09), (.132*w*f+puff,.098*f+puff,.15)))
@@ -234,9 +273,17 @@ def person(name, h=1.70, sex='f', hair='long', top='shirt', bottom='pants', fat=
     if bottom not in ('skirt', 'dress'): HRr = {k: v for k, v in HR.items()}
     else: HRr = {**HR, 'sk': (0, 0, .93)}
     # escala uniforme a la altura pedida
-    q = h / 1.70
+    q = h / 1.70; sm = sum(map(ord, name)); up, dn = cloth or CLOTH[sm % 6]; hc_ = HAIRS[sm % 3]; half = top == 'shirt' and not hero
+    def dress(b, v):
+        k = np.array([x[:2] for x in b]); z = v[:, 2]/q; r = np.zeros(len(b), int); r[np.isin(k, ['pe', 'th', 'sh', 'sk'])] = 1; r[k == 'ft'] = 3
+        r[(k == 'ha') | ((k == 'fa') & half) | ((k == 'sp') & (z > 1.425) & (np.abs(v[:, 0])/q < .072))] = 2
+        if bottom in ('skirt', 'dress'): r[k == 'sh'] = 2; r[(k == 'th') & (z < .5)] = 2
+        if bottom == 'dress': r[r == 0] = 1
+        return r
+    hair_ = ((.60, .60, .60) if hero else hc_) if hair not in ('beret', 'helmet') else (([(.17, .17, .18), (.62, .62, .62)], lambda b, v: (v[:, 2]/q < 1.472 + .158).astype(int)) if hair == 'beret' else CLOTH[(sm+2) % 6][0])
+    dye = [([up, dn, PINK, (.03, .025, .02)], dress), PINK, BLACK] + ([hair_] if Hh else []) + [ex[5] for ex in extra]; lay = [l[:5] for l in lay]
     def sc(p): p = dict(p); [p.__setitem__(k, p[k]*q) for k in ('a','e','c','r','ra','rb') if k in p]; return p
-    r = Rig(name, {k: A(*v)*q for k, v in HRr.items()}, [[[sc(p) for p in l[0]], l[1]*q, l[2]*q, l[3]*q, l[4]] for l in lay], g); r.q = q; r.skirt = 'sk' in HRr; return r
+    r = Rig(name, {k: A(*v)*q for k, v in HRr.items()}, [[[sc(p) for p in l[0]], l[1]*q, l[2]*q, l[3]*q, l[4]] for l in lay], g, dye); r.q = q; r.skirt = 'sk' in HRr; return r
 
 def human_pose(r, pos, yaw=0, lean=0, pel=None, twist=0, side=0, head=(0, 0, 0), feet=None, hands=None, elbow=None, knee=None, Rroot=None):
     """pos: centro de la pelvis. feet: {L:(pos,yaw,pitch)}. hands: {L: pos en mundo o ('c', pos local al pecho)}"""
@@ -318,7 +365,14 @@ class Quad(Rig):
     def __init__(s, name, kind, fine=False, g=SKIN, z=None):
         J, B, eyes, z0 = quad_spec(kind); s.z = z = z or z0; s.J = {k: v*z for k, v in J.items()}
         def sc(p): return {k: (v*z if k in ('a','e','c','r','ra','rb') else v) for k, v in p.items()}
-        super().__init__(name, s.J, [[[sc(p) for p in B], (.0055 if fine else .009)*z, .016*z, .022*z, 0], [[sc(p) for p in eyes], .003*z, .001, .01, -.55]], g)
+        two = {'dog': ((.32, .20, .09), (.20, .11, .05)), 'cow': ((.16, .075, .035), (.45, .42, .38))}.get(kind, ((.25, .17, .10), (.36, .14, .045)))
+        def coat(b, v):
+            k = np.array([x[:2] for x in b]); r = np.isin(k, ['he', 'f1', 'f2', 'f3', 'f4', 'h2', 'h3', 'h4', 'ne']).astype(int)
+            if kind == 'cow': r = (vnoise(v*1.7, 4) > .12).astype(int)
+            elif kind != 'dog': r[k == 't3'] = 2
+            return r
+        dye = ([*two, (.05, .035, .025)], coat)
+        super().__init__(name, s.J, [[[sc(p) for p in B], (.0055 if fine else .009)*z, .016*z, .022*z, 0], [[sc(p) for p in eyes], .003*z, .001, .01, -.55]], g, [dye, BLACK])
     def pose(s, body, yaw, paws, pitch=0, flex=0, head=(0, 0, 0), neck=(0, 0), tail=(0, 0), Rroot=None):
         """paws: posición de cada pata en mundo; flex: arqueo del lomo"""
         J, z = s.J, s.z; Z = rz(yaw) if Rroot is None else Rroot; Rm = Z @ rx(pitch); mid = (J['pel'] + J['che'])/2; c = A(*body)
@@ -442,6 +496,6 @@ def finish(built):
             hide = o.type == 'ARMATURE'; t = {('hide_render', 0): v, ('hide_viewport', 0): v}
             if o.type != 'CAMERA': channels(o, 'OBJECT', fr, t)
     sc.frame_start, sc.frame_end = 1, 1080; sc.render.fps = FPS; r = sc.render; r.resolution_x, r.resolution_y = 1280, 720; r.engine = 'BLENDER_WORKBENCH'
-    sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'OBJECT'; sh.show_cavity = True; sh.cavity_type = 'BOTH'; sh.cavity_ridge_factor = .6; sh.cavity_valley_factor = 1.0; sh.curvature_ridge_factor = .6; sh.curvature_valley_factor = .8
+    sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.cavity_type = 'BOTH'; sh.cavity_ridge_factor = .6; sh.cavity_valley_factor = 1.0; sh.curvature_ridge_factor = .6; sh.curvature_valley_factor = .8
     sh.show_shadows = True; sc.display.shadow_shift = .35; sc.display.shadow_focus = .4; sh.shadow_intensity = .38; sc.display.light_direction = (-.45, .35, .82); sc.display.matcap_ssao_distance = 1.; sc.display.render_aa = 'FXAA'; sh.show_specular_highlight = False; sh.show_object_outline = False
-    sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = 1.0; w = bpy.data.worlds.new('cielo'); w.color = (.47, .47, .47); sc.world = w; sh.background_type = 'WORLD'
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = 1.0; w = bpy.data.worlds.new('cielo'); w.color = (.22, .33, .47); sc.world = w; sh.background_type = 'WORLD'
