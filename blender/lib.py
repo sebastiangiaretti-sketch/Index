@@ -11,7 +11,7 @@ F0 = [round(c * FPS) + 1 for c in CUTS]          # primer cuadro de cada toma
 assert F0[-1] == 1081 and len(CUTS) == 28
 CACHE = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'ola_cache'); os.makedirs(CACHE, exist_ok=True)
 A = lambda *v: np.array(v, float)
-GROUND, BUILD, FAR, SKIN, WATER, MARK, CARC = .56, .70, .80, .86, .125, .92, .76
+GROUND, BUILD, FAR, SKIN, WATER, MARK, CARC = .56, .70, .80, .86, (.25, .60, .42), .92, .76   # agua de relave: verde jade
 
 # ---------- mates ----------
 def rx(a): c, s = math.cos(a), math.sin(a); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
@@ -96,7 +96,7 @@ def col(name):
 def put(me, name=None, g=BUILD, loc=(0, 0, 0), rot=(0, 0, 0), sc=1, parent=None):
     if isinstance(me, M): me = me.mesh(name or 'm')
     o = bpy.data.objects.new(name or getattr(me, 'name', 'vacio'), me); col(Stage.cur).objects.link(o)
-    o.location = loc; o.rotation_euler = rot; o.scale = (sc,)*3 if np.isscalar(sc) else sc; o.color = (g, g, g, 1)
+    o.location = loc; o.rotation_euler = rot; o.scale = (sc,)*3 if np.isscalar(sc) else sc; o.color = (*g, 1) if isinstance(g, tuple) else (g, g, g, 1)
     if parent: o.parent = parent
     return o
 
@@ -444,4 +444,4 @@ def finish(built):
     sc.frame_start, sc.frame_end = 1, 1080; sc.render.fps = FPS; r = sc.render; r.resolution_x, r.resolution_y = 1280, 720; r.engine = 'BLENDER_WORKBENCH'
     sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'OBJECT'; sh.show_cavity = True; sh.cavity_type = 'BOTH'; sh.cavity_ridge_factor = .6; sh.cavity_valley_factor = 1.0; sh.curvature_ridge_factor = .6; sh.curvature_valley_factor = .8
     sh.show_shadows = True; sc.display.shadow_shift = .35; sc.display.shadow_focus = .4; sh.shadow_intensity = .38; sc.display.light_direction = (-.45, .35, .82); sc.display.matcap_ssao_distance = 1.; sc.display.render_aa = 'FXAA'; sh.show_specular_highlight = False; sh.show_object_outline = False
-    sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = .75; w = bpy.data.worlds.new('cielo'); w.color = (.56, .56, .56); sc.world = w; sh.background_type = 'WORLD'
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = 1.0; w = bpy.data.worlds.new('cielo'); w.color = (.47, .47, .47); sc.world = w; sh.background_type = 'WORLD'

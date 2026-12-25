@@ -185,7 +185,7 @@ def t11(sh):
     use(sh, 'MAPOCHO', mapocho); river(sh); ph = math.pi; x0 = PX1 - 1.35; v = 1.3
     a, b = person('el_joven', 1.78, 'm', 'short', 'jacket', 'pants'), person('ella_joven', 1.66, 'f', 'long', 'shirt', 'skirt'); Pa, Pb = Line((x0-.36, 40, .1), math.pi), Line((x0+.30, 40, .1), math.pi); J = lambda u: A(x0-.02, 40 - v*u + .05*math.sin(5*u), .86)
     a.animate(sh, lambda u: walk(a, Pa, v*u, 1.42, hands={'L': J(u)}, head=(.35*math.sin(1.7*u+.6)+.25, 0, 0))); b.animate(sh, lambda u: walk(b, Pb, v*u+.62, 1.36, hands={'R': J(u)+A(.02,0,.02)}, head=(-.4*ss(0, .7, u), .04, .06)))
-    L = Line((PX0+1.2, 40, .12), math.pi); cyclist(sh, 1, L, -9, 6.2); cyclist(sh, 0, L, -15.5, 6.0, .5); cyclist(sh, 3, Line((PX0+3.0, 22, .12), 0), 0, 5.6)
+    L = Line((PX0+3.7, 40, .12), math.pi); cyclist(sh, 1, L, -9, 6.2); cyclist(sh, 0, L, -15.5, 6.0, .7); cyclist(sh, 3, Line((PX0+2.6, 29, .12), 0), 0, 5.6)
     sh.cam(50, lambda u: ((x0+.25, 31.0 - .75*u, 1.35), (x0+1.1, 40 - v*u, 1.95)), 1.8)
 def t12(sh):
     use(sh, 'MAPOCHO', mapocho); river(sh); w = person('mujer_perro', 1.67, 'f', 'pony', 'jacket', 'pants'); d = Quad('perro', 'dog'); yaw = math.pi; x0 = PX1 - 2.0; D = lambda u: 1.25*u - .5*1.25/.45*max(0, min(u, 1.05)-.6)**2 - max(0, u-1.05)*1.25; Dd = lambda u: 1.35*min(u, .48) + .10*ss(.48, .62, u)
@@ -198,8 +198,8 @@ def t12(sh):
     bake(put(m.mesh('correa'), 'correa', .4), sh, leash)
     sh.cam(35, lambda u: ((x0-1.3 + .3*u, 24.2 + .35*u, .95), keys(u, (0, (x0+.5, 29.3, .88)), (1.5, (x0+.65, 28.2, .80)))), 2)
 def t13(sh):
-    use(sh, 'MAPOCHO', mapocho); hit = 1.32; xr = PX1; F = Flood(sh, 'rio_mapocho', (-75, 40), (-RW-3.6, RW+40), lambda s, n: (n, -s, -RD + 0*s), 1e4, lambda u: float(keys(u, (0, 3.2), (.6, 4.6), (hit, 7.3), (2.75, 8.4))), 7.5, amp=.75, res=(260, 170), freq=.24, chop=.7)
-    G = Flood(sh, 'desborde', (0, 13), (-16, 26), lambda s, n: (xr + .5 - s, 20 + n, .1 + 0*s), lambda u: -2.2 + 7.2*max(0, u - hit + .22), lambda u: 1.15 + .45*ss(hit, 2.5, u), 6, amp=.45, nose=1.6, lobes=.9, res=(110, 260), freq=.42, chop=.35, dry=1.)
+    use(sh, 'MAPOCHO', mapocho); hit = 1.32; xr = PX1; F = Flood(sh, 'rio_mapocho', (-75, 40), (-RW-4.7, RW+40), lambda s, n: (n, -s, -RD + 0*s), 1e4, lambda u: float(keys(u, (0, 3.2), (.6, 4.6), (hit, 7.3), (2.75, 8.4))), 7.5, amp=.75, res=(260, 170), freq=.24, chop=.7)
+    G = Flood(sh, 'desborde', (-4, 13), (-16, 26), lambda s, n: (xr + .5 - s, 20 + n, .1 + 0*s), lambda u: -6. if u < hit - .22 else -2.2 + 7.2*(u - hit + .22), lambda u: 1.15 + .45*ss(hit, 2.5, u), 6, amp=.45, nose=1.6, lobes=.9, res=(110, 260), freq=.42, chop=.35, dry=1.)
     curtain(sh, lambda a: (xr + .55, 9 + 24*a, .5), (-2.0, -2.2, 3.6), hit-.24, 2, 300, 22, .5, .7); curtain(sh, lambda a: (xr + .5, 12 + 15*a, .6), (-2.6, -2.8, 2.6), hit-.10, 5, 220, 20, .5, .7)
     ch = [person('chica_a', 1.66, 'f', 'long', 'shirt', 'pants'), person('chica_b', 1.62, 'f', 'pony', 'jacket', 'skirt')]; hold_phone(ch[0], 'R'); Y = math.pi/2; fw = A(-1,0,0)
     for i, (r, y) in enumerate(zip(ch, (20.24, 19.72))):
@@ -245,8 +245,8 @@ def t17(sh):
     p2 = pers(1); P2 = Line((-6.0, 66.5, 0), math.pi); p2.animate(sh, lambda u: walk(p2, P2, 5.4*u, 2.5, .36, .22, .05, .30, .86, True, lean=.25))
     sh.cam(35, lambda u: (CAR + A(.60, .80 + 1.2*min(u, .8), 1.14), CAR + A(-.42, -.10 + 1.2*min(u, .8) + .08*ss(.45, .75, u), 1.07)), 1.2)
 def t18(sh):
-    use(sh, 'AVENIDA', avenue); hit = 1.22; yc = CAR[1] + 2.2; v = 15.; y0 = yc + v*hit; F = aflood(sh, y0, v, lambda u: 1.55 + .15*u, far=170, near=48, amp=.40, nose=4, lobes=1.3, res=(420, 190), freq=.3)
-    lift = lambda u: .55*ss(hit+.05, hit+.6, u); C = lambda u: (CAR + A(0, -3.2*max(0, u-hit)**1.3, lift(u)), rx(.13*ss(hit, hit+.25, u)*(1-.6*ss(hit+.3, hit+.8, u))) @ ry(.06*math.sin(6*(u-hit))*(u > hit)) @ rz(.12*ss(hit, 2, u)))
+    use(sh, 'AVENIDA', avenue); hit = 1.22; yc = CAR[1] + 2.2; v = 15.; y0 = yc + v*hit; F = aflood(sh, y0, v, lambda u: 1.2 + .1*u, far=170, near=48, amp=.26, nose=4, lobes=1.3, res=(420, 190), freq=.3)
+    lift = lambda u: .80*ss(hit+.05, hit+.6, u); C = lambda u: (CAR + A(0, -3.2*max(0, u-hit)**1.3, lift(u)), rx(.13*ss(hit, hit+.25, u)*(1-.6*ss(hit+.3, hit+.8, u))) @ ry(.06*math.sin(6*(u-hit))*(u > hit)) @ rz(.12*ss(hit, 2, u)))
     def d(r, u): b = ss(hit-.35, hit, u); return driver(r, u, -.24 - .10*b, (0, .05, 0), {'L': (-.60 - .02*b, .42 + .05*b, .93 + .14*b), 'R': (-.24 + .02*b, .42 + .05*b, .93 + .14*b)})
     c, r = in_car(sh, d); anim(c, sh, C)
     # autos estacionados en la fila, que el agua levanta y empuja contra el nuestro
@@ -261,7 +261,7 @@ def t18(sh):
         t = u - hit; h = np.clip(keys(t, (0, 0), (.13, 1.0), (.32, .62), (.8, .42))*edge, 0, 1)[:, None]*T_ if t > 0 else T_*0; p0, p1 = A(0, 1.10, .93), A(0, .40, 1.42); P = p0 + (p1-p0)*h[..., None]; P[..., 0] = X*(1 - .20*h)
         nr = unit(np.cross(A(1,0,0), p1-p0)); P = P + nr*(.03 + .035*fbm(np.stack([X*7, T_*5 - u*7], -1), 3, 6)*(t > 0))[..., None]; return P if t > 0 else P*0 + A(0, 1.3, .3)
     o = put(M().grid(g(hit+.2)).mesh('agua_vidrio', True), 'agua_vidrio', WATER, parent=c); bake(o, sh, g)
-    curtain(sh, lambda a: (CAR[0]-1.2+2.4*a, CAR[1]+2.0, .8), (.0, -3.2, 5.2), hit-.02, 7, 70, 14, .8)
+    curtain(sh, lambda a: (CAR[0]-1.2+2.4*a, CAR[1]+2.0, .8), (.0, -1.0, 3.0), hit-.02, 7, 70, 14, .30, .3, thick=.10)
     def cm(u): P, R = C(u); return P + R @ A(.04, -.36 - .05*ss(hit, hit+.1, u), 1.17), P + R @ A(-.02, 3., 1.22), .5*(.12*math.sin(9*(u-hit))*math.exp(-3*(u-hit)) if u > hit else 0)
     sh.cam(24, cm, lambda u: 1.4 + 6*math.exp(-3*(u-hit))*(u > hit))
 def t19(sh):

@@ -6,6 +6,11 @@ ap = argparse.ArgumentParser(); ap.add_argument('--shots', default=''); ap.add_a
 a = ap.parse_args(); bpy.ops.wm.read_factory_settings(use_empty=True); ns = [int(x) for x in a.shots.split(',')] if a.shots else list(range(1, 28)); t = time.time()
 for n in ns: getattr(shots, f't{n:02d}')(Shot(n))
 finish(ns); print('armado', ns, round(time.time()-t, 1), 's'); sc = bpy.context.scene; r = sc.render
+for scr in bpy.data.screens:                 # al abrir: vista de cámara, grises por objeto
+    for ar in scr.areas:
+        for sp in ar.spaces:
+            if sp.type == 'VIEW_3D':
+                sp.region_3d.view_perspective = 'CAMERA'; sp.shading.type = 'SOLID'; sp.shading.color_type = 'OBJECT'; sp.shading.show_cavity = True; sp.shading.background_type = 'WORLD'; sp.overlay.show_overlays = False; sp.clip_end = 9000
 if a.save: bpy.context.preferences.filepaths.save_version = 0; sc.frame_set(1); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save), compress=True)
 os.makedirs(a.out, exist_ok=True); r.resolution_x, r.resolution_y = a.res, a.res*9//16
 def shoot(f, path):
