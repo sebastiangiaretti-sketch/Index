@@ -351,8 +351,8 @@ def face(r, x, y, yaw, u, lean, head, hands, z=0., pel=0, side=0, sway=0):
 def t26(sh):
     use(sh, 'AVENIDA', avenue); he, she = elders(); el_far(sh, 64, 8.5, near=8)
     def pair(u):
-        s = float(ss(.55, 1.65, u)); br = .010*math.sin(2.6*u); d = lerp(.33, .236, s)
-        a = face(he, -d, 0, -math.pi/2 + .10, u, .08 + .13*s + br, (.0, lerp(-.17, -.26, s), .03), {'R': A(.02, -.125, 1.22 + .07*s), 'L': A(.10, .20, 1.10)})
+        s = float(ss(.55, 1.65, u)); br = .010*math.sin(2.6*u); d = lerp(.33, .222, s)
+        a = face(he, -d, 0, -math.pi/2 + .10, u, .08 + .27*s + br, (.0, lerp(-.17, -.30, s), .03), {'R': A(.02 + .03*s, -.15, 1.22 - .02*s), 'L': A(.10, .20, 1.10)}, z=-.075*s)
         b = face(she, d, 0, math.pi/2 + .10, u, .05 + .10*s - br, (.0, lerp(.24, .06, s), -.03), {'L': A(-.13, -.15, 1.08), 'R': A(-.18, .19, 1.12)}); return a, b
     he.animate(sh, lambda u: pair(u)[0]); she.animate(sh, lambda u: pair(u)[1])
     sh.cam(75, lambda u: ((.10 - .10*u, -2.55 + .10*u, 1.50), (0, 0, 1.465)), .7)
